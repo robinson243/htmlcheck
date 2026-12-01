@@ -22,6 +22,29 @@ const verifyImages = (imgList, doc) => {
   return error;
 };
 
+const verifyLink = (linkList, doc) => {
+  const error = [];
+  for (let i = 0; i < linkList.length; i++) {
+    const errLine = {
+      ligne: "",
+      regle: "",
+      message: "",
+    };
+    const element = linkList[i];
+    if (
+      !element.hasAttribute("href") ||
+      element.getAttribute("href").trim().length === 0
+    ) {
+      errLine.ligne = doc.nodeLocation(element).startLine;
+      errLine.regle = "link-href";
+      errLine.message = `lien sans href ("${element.text}")`;
+      error.push(errLine);
+    }
+  }
+
+  return error;
+};
+
 if (argvLength == 2) {
   console.log("usage : node htmlcheck.js <fichier.html>");
 }
@@ -37,15 +60,11 @@ if (argvLength == 3) {
       const dom = new JSDOM(data, { includeNodeLocations: true });
       const document = dom.window.document;
       const imgList = document.querySelectorAll("img");
-      //   for (let i = 0; i < imgList.length; i++) {
-      //     const element = imgList[i];
-      //     const positions = dom.nodeLocation(element).startLine;
-      //     console.log(
-      //       `image ligne ${positions} : ${element.getAttribute("src")}`,
-      //     );
-      //   }
+      const linkList = document.querySelectorAll("a");
+      //   console.log(linkList[0].text)
 
       console.log(verifyImages(imgList, dom));
+      console.log(verifyLink(linkList, dom));
     });
   } catch (err) {
     console.error(`erreur : impossible de lire ${argv[2]}`);
