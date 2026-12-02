@@ -1,5 +1,6 @@
-argv = process.argv;
-argvLength = argv.length;
+
+const argv = process.argv;
+const argvLength = argv.length;
 
 const fs = require("node:fs");
 
@@ -100,21 +101,20 @@ const showResult = (res) => {
   }
 };
 
-if (argvLength == 2) {
-  console.log("usage : node htmlcheck.js <fichier.html>");
-}
-if (argvLength == 3) {
-  try {
+if (require.main === module) {
+
+  if (argvLength === 3) {
     fs.readFile(argv[2], "utf8", (err, data) => {
       if (err) {
         console.error(`erreur : impossible de lire ${argv[2]}`);
         return;
       }
-      // console.log(`${argv[2]} : ${data.length} caracteres`);
       const res = analyser(data);
       showResult(res);
     });
-  } catch (err) {
-    console.error(`erreur : impossible de lire ${argv[2]}`);
+  } else {
+    console.log("usage : node htmlcheck.js <fichier.html>");
   }
 }
+
+module.exports = { analyser, showResult };
