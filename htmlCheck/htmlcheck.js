@@ -3,15 +3,15 @@ argvLength = argv.length;
 
 const fs = require("node:fs");
 
-const verifyImages = (imgList, doc) => {
+const verifierImages = (document, doc) => {
   const error = [];
-  for (let i = 0; i < imgList.length; i++) {
+  for (let i = 0; i < document.length; i++) {
     const errLine = {
       ligne: "",
       regle: "",
       message: "",
     };
-    const element = imgList[i];
+    const element = document[i];
     if (!element.hasAttribute("alt")) {
       errLine.ligne = doc.nodeLocation(element).startLine;
       errLine.regle = "img-alt";
@@ -22,15 +22,15 @@ const verifyImages = (imgList, doc) => {
   return error;
 };
 
-const verifyLink = (linkList, doc) => {
+const verifierLiens = (document, doc) => {
   const error = [];
-  for (let i = 0; i < linkList.length; i++) {
+  for (let i = 0; i < document.length; i++) {
     const errLine = {
       ligne: "",
       regle: "",
       message: "",
     };
-    const element = linkList[i];
+    const element = document[i];
     if (
       !element.hasAttribute("href") ||
       element.getAttribute("href").trim().length === 0
@@ -45,25 +45,59 @@ const verifyLink = (linkList, doc) => {
   return error;
 };
 
-const verifyIds = (Ids, doc) => {
+const verifierIds = (document, doc) => {
   const tab = [];
   const error = [];
-  for (let i = 0; i < Ids.length; i++) {
+  for (let i = 0; i < document.length; i++) {
     const errLine = {
       ligne: "",
       regle: "",
       message: "",
     };
-    const el = Ids[i].id;
+    const el = document[i].id;
     if (tab.indexOf(el) === -1) tab.push(el);
     else {
-      errLine.ligne = doc.nodeLocation(Ids[i]).startLine;
+      errLine.ligne = doc.nodeLocation(document[i]).startLine;
       errLine.regle = "id-unique";
       errLine.message = `id "${el}" déjà utilisé`;
       error.push(errLine);
     }
   }
   return error;
+};
+
+const analyser = (html) => {
+  const resp = [];
+  const { JSDOM } = require("jsdom");
+  const dom = new JSDOM(html, { includeNodeLocations: true });
+  const document = dom.window.document;
+
+  const imgList = document.querySelectorAll("img");
+  const linkList = document.querySelectorAll("a");
+  const idsList = document.querySelectorAll("[id]");
+
+  const resImg = verifierImages(imgList, dom);
+  const resLink = verifierLiens(linkList, dom);
+  const resIds = verifierIds(idsList, dom);
+
+  for (let i = 0; i < resImg.length; i++) resp.push(resImg[i]);
+  for (let i = 0; i < resLink.length; i++) resp.push(resLink[i]);
+  for (let i = 0; i < resIds.length; i++) resp.push(resIds[i]);
+  resp.sort((a, b) => a.ligne - b.ligne);
+  return resp;
+};
+
+const showResult = (res) => {
+  let count = res.length;
+
+  if (count === 0) console.log("Aucune erreur");
+  else {
+    for (let i = 0; i < count; i++) {
+      const el = res[i];
+      console.log(`ligne ${el.ligne} : [${el.regle}] ${el.message}`);
+    }
+    console.log(`${count} erreur(s) trouvée(s)`);
+  }
 };
 
 if (argvLength == 2) {
@@ -76,18 +110,9 @@ if (argvLength == 3) {
         console.error(`erreur : impossible de lire ${argv[2]}`);
         return;
       }
-      console.log(`${argv[2]} : ${data.length} caracteres`);
-      const { JSDOM } = require("jsdom");
-      const dom = new JSDOM(data, { includeNodeLocations: true });
-      const document = dom.window.document;
-      const imgList = document.querySelectorAll("img");
-      const linkList = document.querySelectorAll("a");
-      const Ids = document.querySelectorAll("[id]");
-      //   console.log(Ids[0].id);
-
-      //   console.log(verifyImages(imgList, dom));
-      //   console.log(verifyLink(linkList, dom));
-      console.log(verifyIds(Ids, dom));
+      // console.log(`${argv[2]} : ${data.length} caracteres`);
+      const res = analyser(data);
+      showResult(res);
     });
   } catch (err) {
     console.error(`erreur : impossible de lire ${argv[2]}`);
